@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Circle Collector - Minimalist Web Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Work+Sans:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #f8f6f1;
+            --text: #2a2520;
+            --accent: #d47d3a;
+            --secondary: #7ba888;
+            --danger: #c85a54;
+            --shadow: rgba(42, 37, 32, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .adsense-top {
+            width: 100%;
+            min-height: 90px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.02), transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid rgba(42, 37, 32, 0.05);
+        }
+
+        .adsense-bottom {
+            width: 100%;
+            min-height: 90px;
+            background: linear-gradient(to top, rgba(0,0,0,0.02), transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-top: 1px solid rgba(42, 37, 32, 0.05);
+        }
+
+        .adsense-placeholder {
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: rgba(42, 37, 32, 0.3);
+            letter-spacing: 2px;
+        }
+
+        .game-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 20px;
+        }
+
+        #gameCanvas {
+            border: 2px solid rgba(42, 37, 32, 0.1);
+            border-radius: 8px;
+            box-shadow: 0 20px 60px var(--shadow);
+            background: white;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .hud {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            background: rgba(248, 246, 241, 0.95);
+            padding: 16px 32px;
+            border-radius: 50px;
+            box-shadow: 0 8px 32px var(--shadow);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .hud-item {
+            text-align: center;
+        }
+
+        .hud-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(42, 37, 32, 0.5);
+            margin-bottom: 4px;
+        }
+
+        .hud-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .lives-display {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            display: flex;
+            gap: 12px;
+            z-index: 10;
+        }
+
+        .life-ball {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 4px 12px rgba(212, 125, 58, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            transition: all 0.3s ease;
+        }
+
+        .life-ball.lost {
+            background: rgba(212, 125, 58, 0.2);
+            box-shadow: none;
+            border-color: rgba(212, 125, 58, 0.3);
+            transform: scale(0.7);
+        }
+
+        .high-score-display {
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            background: rgba(248, 246, 241, 0.95);
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: 0 8px 32px var(--shadow);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .high-score-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(42, 37, 32, 0.5);
+            margin-bottom: 2px;
+        }
+
+        .high-score-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--secondary);
+            line-height: 1;
+        }
+
+        .menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 20;
+            background: rgba(248, 246, 241, 0.98);
+            padding: 60px 80px;
+            border-radius: 12px;
+            box-shadow: 0 30px 80px rgba(42, 37, 32, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        .menu.hidden {
+            display: none;
+        }
+
+        .game-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 64px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text);
+            letter-spacing: -1px;
+        }
+
+        .game-subtitle {
+            font-size: 14px;
+            color: rgba(42, 37, 32, 0.6);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            font-family: 'Work Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 16px 48px;
+            border: 2px solid var(--text);
+            background: var(--text);
+            color: var(--bg);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 8px;
+        }
+
+        .btn:hover {
+            background: transparent;
+            color: var(--text);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px var(--shadow);
+        }
+
+        .instructions {
+            margin-top: 32px;
+            padding-top: 32px;
+            border-top: 1px solid rgba(42, 37, 32, 0.1);
+            font-size: 13px;
+            line-height: 1.8;
+            color: rgba(42, 37, 32, 0.6);
+            max-width: 400px;
+        }
+
+        .instructions strong {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .high-score {
+            margin-top: 24px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px;
+            color: var(--secondary);
+        }
+
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 48px;
+            }
+            
+            .menu {
+                padding: 40px 40px;
+            }
+            
+            .hud {
+                gap: 20px;
+                padding: 12px 24px;
+            }
+            
+            .hud-value {
+                font-size: 24px;
+            }
+
+            .lives-display {
+                top: 20px;
+                left: 20px;
+                gap: 8px;
+            }
+
+            .life-ball {
+                width: 20px;
+                height: 20px;
+            }
+
+            .high-score-display {
+                top: 20px;
+                right: 20px;
+                padding: 8px 16px;
+            }
+
+            .high-score-value {
+                font-size: 20px;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -45%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .menu {
+            animation: fadeIn 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- AdSense Top Banner -->
+    <div class="adsense-top">
+        <div class="adsense-placeholder">
+            <!-- Replace this div with your AdSense code -->
+            <!-- Example AdSense code:
+            <ins class="adsbygoogle"
+                 style="display:block"
+                 data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+                 data-ad-slot="XXXXXXXXXX"
+                 data-ad-format="auto"
+                 data-full-width-responsive="true"></ins>
+            <script>
+                 (adsbygoogle = window.adsbygoogle || []).push({});
+            </script>
+            -->
+            YOUR ADSENSE BANNER HERE (728x90 or Auto)
+        </div>
+    </div>
+
+    <div class="game-container">
+        <!-- Lives Display (Left) -->
+        <div class="lives-display" id="livesDisplay">
+            <div class="life-ball"></div>
+            <div class="life-ball"></div>
+            <div class="life-ball"></div>
+        </div>
+
+        <!-- High Score Display (Right) -->
+        <div class="high-score-display">
+            <div class="high-score-label">Best</div>
+            <div class="high-score-value" id="highScoreGame">0</div>
+        </div>
+
+        <!-- HUD (Center - Score Only) -->
+        <div class="hud">
+            <div class="hud-item">
+                <div class="hud-label">Score</div>
+                <div class="hud-value" id="score">0</div>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Menu -->
+        <div id="menu" class="menu">
+            <h1 class="game-title">Circle Collector</h1>
+            <p class="game-subtitle">Minimalist Arcade</p>
+            <button class="btn" id="startBtn">Start Game</button>
+            <div class="instructions">
+                Move your mouse (or finger on mobile) to control the circle.<br>
+                Collect <strong style="color: var(--secondary)">green circles</strong> for points.<br>
+                Avoid <strong style="color: var(--danger)">red circles</strong> — they cost lives!<br>
+                Rare <strong style="color: var(--accent)">orange circles</strong> refill a life (if needed).
+            </div>
+            <div class="high-score" id="highScore">Best: 0</div>
+        </div>
+    </div>
+
+    <!-- AdSense Bottom Banner -->
+    <div class="adsense-bottom">
+        <div class="adsense-placeholder">
+            <!-- Replace this div with your AdSense code -->
+            <!-- Example AdSense code:
+            <ins class="adsbygoogle"
+                 style="display:block"
+                 data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+                 data-ad-slot="XXXXXXXXXX"
+                 data-ad-format="auto"
+                 data-full-width-responsive="true"></ins>
+            <script>
+                 (adsbygoogle = window.adsbygoogle || []).push({});
+            </script>
+            -->
+            YOUR ADSENSE BANNER HERE (728x90 or Auto)
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const menu = document.getElementById('menu');
+        const startBtn = document.getElementById('startBtn');
+        const scoreEl = document.getElementById('score');
+        const livesDisplay = document.getElementById('livesDisplay');
+        const highScoreGameEl = document.getElementById('highScoreGame');
+        const highScoreEl = document.getElementById('highScore');
+
+        // Game settings
+        const CANVAS_WIDTH = 600;
+        const CANVAS_HEIGHT = 600;
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+
+        // Game state
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let highScore = localStorage.getItem('circleCollectorHighScore') || 0;
+        let player = { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2, radius: 20 };
+        let items = [];
+        let particles = [];
+        let mouseX = CANVAS_WIDTH / 2;
+        let mouseY = CANVAS_HEIGHT / 2;
+        let spawnTimer = 0;
+        let difficultyTimer = 0;
+        let spawnRate = 60; // frames between spawns
+        let speedMultiplier = 1; // item speed multiplier
+        let dangerChance = 0.3; // chance of spawning bad items
+        let gameTime = 0; // track total game time
+
+        highScoreEl.textContent = `Best: ${highScore}`;
+        highScoreGameEl.textContent = highScore;
+
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            mouseX = touch.clientX - rect.left;
+            mouseY = touch.clientY - rect.top;
+        });
+
+        function startGame() {
+            menu.classList.add('hidden');
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            items = [];
+            particles = [];
+            spawnTimer = 0;
+            difficultyTimer = 0;
+            spawnRate = 60;
+            speedMultiplier = 1;
+            dangerChance = 0.3;
+            gameTime = 0;
+            
+            // Reset lives display
+            const lifeBalls = livesDisplay.querySelectorAll('.life-ball');
+            lifeBalls.forEach(ball => ball.classList.remove('lost'));
+            
+            updateHUD();
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('circleCollectorHighScore', highScore);
+                highScoreEl.textContent = `Best: ${highScore}`;
+                highScoreGameEl.textContent = highScore;
+            }
+            startBtn.textContent = 'Play Again';
+            menu.classList.remove('hidden');
+        }
+
+        function updateHUD() {
+            scoreEl.textContent = score;
+            
+            // Update lives display
+            const lifeBalls = livesDisplay.querySelectorAll('.life-ball');
+            lifeBalls.forEach((ball, index) => {
+                if (index < lives) {
+                    ball.classList.remove('lost');
+                } else {
+                    ball.classList.add('lost');
+                }
+            });
+        }
+
+        function spawnItem() {
+            const rand = Math.random();
+            let isGood, isLifeRefill = false;
+            
+            // 5% chance for life refill, rest split between good/bad
+            if (rand < 0.05) {
+                isLifeRefill = true;
+                isGood = false; // doesn't matter for life refills
+            } else {
+                isGood = rand > (0.05 + dangerChance);
+            }
+            
+            const side = Math.floor(Math.random() * 4);
+            let x, y, vx, vy;
+            const baseSpeed = speedMultiplier * (isLifeRefill ? 0.7 : 1); // Life refills move slightly slower
+
+            // Spawn from edges
+            switch(side) {
+                case 0: // top
+                    x = Math.random() * CANVAS_WIDTH;
+                    y = -20;
+                    vy = (1 + Math.random() * 2) * baseSpeed;
+                    vx = (Math.random() - 0.5) * 2 * baseSpeed;
+                    break;
+                case 1: // right
+                    x = CANVAS_WIDTH + 20;
+                    y = Math.random() * CANVAS_HEIGHT;
+                    vx = -(1 + Math.random() * 2) * baseSpeed;
+                    vy = (Math.random() - 0.5) * 2 * baseSpeed;
+                    break;
+                case 2: // bottom
+                    x = Math.random() * CANVAS_WIDTH;
+                    y = CANVAS_HEIGHT + 20;
+                    vy = -(1 + Math.random() * 2) * baseSpeed;
+                    vx = (Math.random() - 0.5) * 2 * baseSpeed;
+                    break;
+                case 3: // left
+                    x = -20;
+                    y = Math.random() * CANVAS_HEIGHT;
+                    vx = (1 + Math.random() * 2) * baseSpeed;
+                    vy = (Math.random() - 0.5) * 2 * baseSpeed;
+                    break;
+            }
+
+            items.push({
+                x, y, vx, vy,
+                radius: isLifeRefill ? 14 : 12,
+                isGood,
+                isLifeRefill,
+                alpha: 1,
+                pulse: 0 // for life refill animation
+            });
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    radius: 3 + Math.random() * 3,
+                    color,
+                    alpha: 1,
+                    life: 30
+                });
+            }
+        }
+
+        function updatePlayer() {
+            // Smooth movement towards mouse with reduced latency
+            const dx = mouseX - player.x;
+            const dy = mouseY - player.y;
+            player.x += dx * 0.25;
+            player.y += dy * 0.25;
+        }
+
+        function updateItems() {
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                item.x += item.vx;
+                item.y += item.vy;
+                
+                // Pulse animation for life refills
+                if (item.isLifeRefill) {
+                    item.pulse += 0.1;
+                }
+
+                // Check collision with player
+                const dx = item.x - player.x;
+                const dy = item.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < player.radius + item.radius) {
+                    if (item.isLifeRefill) {
+                        // Life refill: only works if lives < 3
+                        if (lives < 3) {
+                            lives++;
+                            createParticles(item.x, item.y, '#d47d3a');
+                            // Extra particles for special effect
+                            createParticles(item.x, item.y, '#d47d3a');
+                        } else {
+                            // Wasted - create gray particles
+                            createParticles(item.x, item.y, 'rgba(42, 37, 32, 0.3)');
+                        }
+                    } else if (item.isGood) {
+                        score += 10;
+                        createParticles(item.x, item.y, '#7ba888');
+                    } else {
+                        lives--;
+                        createParticles(item.x, item.y, '#c85a54');
+                        if (lives <= 0) {
+                            gameOver();
+                        }
+                    }
+                    updateHUD();
+                    items.splice(i, 1);
+                    continue;
+                }
+
+                // Remove if off screen
+                if (item.x < -50 || item.x > CANVAS_WIDTH + 50 ||
+                    item.y < -50 || item.y > CANVAS_HEIGHT + 50) {
+                    items.splice(i, 1);
+                }
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.95;
+                p.vy *= 0.95;
+                p.life--;
+                p.alpha = p.life / 30;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // Draw particles
+            particles.forEach(p => {
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Draw items
+            items.forEach(item => {
+                if (item.isLifeRefill) {
+                    // Life refill: orange with pulsing glow
+                    const pulseSize = Math.sin(item.pulse) * 3;
+                    
+                    // Outer glow
+                    ctx.globalAlpha = 0.3;
+                    ctx.fillStyle = '#d47d3a';
+                    ctx.beginPath();
+                    ctx.arc(item.x, item.y, item.radius + pulseSize + 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.globalAlpha = 1;
+                    // Main ball
+                    ctx.fillStyle = '#d47d3a';
+                    ctx.beginPath();
+                    ctx.arc(item.x, item.y, item.radius + pulseSize, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // White cross/plus symbol for health
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.lineWidth = 2.5;
+                    ctx.lineCap = 'round';
+                    // Horizontal line
+                    ctx.beginPath();
+                    ctx.moveTo(item.x - 5, item.y);
+                    ctx.lineTo(item.x + 5, item.y);
+                    ctx.stroke();
+                    // Vertical line
+                    ctx.beginPath();
+                    ctx.moveTo(item.x, item.y - 5);
+                    ctx.lineTo(item.x, item.y + 5);
+                    ctx.stroke();
+                } else {
+                    // Regular items
+                    ctx.fillStyle = item.isGood ? '#7ba888' : '#c85a54';
+                    ctx.beginPath();
+                    ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Outline
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            });
+
+            // Draw player
+            ctx.fillStyle = '#d47d3a';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Player outline
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            gameTime++;
+            updatePlayer();
+            updateItems();
+            updateParticles();
+
+            // Spawn items
+            spawnTimer++;
+            if (spawnTimer >= spawnRate) {
+                spawnItem();
+                spawnTimer = 0;
+            }
+
+            // Progressive difficulty scaling every 5 seconds (300 frames)
+            difficultyTimer++;
+            if (difficultyTimer >= 300) {
+                // Spawn items more frequently (minimum 15 frames)
+                if (spawnRate > 15) {
+                    spawnRate -= 3;
+                }
+                
+                // Increase item speed gradually (up to 2.5x)
+                if (speedMultiplier < 2.5) {
+                    speedMultiplier += 0.15;
+                }
+                
+                // Increase danger ratio (up to 60% bad items)
+                if (dangerChance < 0.6) {
+                    dangerChance += 0.03;
+                }
+                
+                difficultyTimer = 0;
+            }
+
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initial draw
+        draw();
+    </script>
+
+    <!-- AdSense Script (Add once in your document) -->
+    <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX"
+         crossorigin="anonymous"></script> -->
+</body>
+</html>
